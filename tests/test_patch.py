@@ -17,6 +17,9 @@ def fixture_archive(version=patch.VERSION):
         "package.json": json.dumps({"name": "antigravity", "version": version}).encode(),
         "dist/preload.js": b'"use strict";\n',
         "dist/menu.js": b"""
+function configureEditMenu(appMenu) {
+    return appMenu.items.find(item => item.label === 'Edit');
+}
 function configureViewZoomMenu(appMenu) {
     return appMenu.items.find(item => item.label === 'View');
 }
@@ -70,7 +73,7 @@ class PatchTests(unittest.TestCase):
         self.close_guard = mock_patch.object(patch, "require_closed_app")
         self.guard = self.close_guard.start()
         self.addCleanup(self.close_guard.stop)
-        self.manager = patch.Patch(self.app, self.root / "state")
+        self.manager = patch.Patch(self.app, self.root / "state", approve_live_install=True)
 
     def test_round_trip_and_unpacked_metadata(self):
         header, files = patch.read_archive(self.original)
@@ -221,7 +224,7 @@ class PatchTests(unittest.TestCase):
         updated = fixture_archive("2.35.2")
         self.archive.write_bytes(updated)
         with mock_patch.dict(patch.REVIEWED_ORIGINALS, {"2.35.2": patch.digest(updated)}):
-            next_patch = patch.Patch(self.app, self.root / "state")
+            next_patch = patch.Patch(self.app, self.root / "state", approve_live_install=True)
             self.assertEqual(next_patch.status()["version"], "2.35.2")
             self.assertFalse(next_patch.status()["backupAvailable"])
             next_patch.prepare()
@@ -239,9 +242,9 @@ class PatchTests(unittest.TestCase):
         with mock_patch.dict(patch.COMPATIBLE_MODULE_SHA256, profile, clear=True):
             with self.assertRaisesRegex(ValueError, "reviewed build"):
                 patch.build_patch(updated)
-            manager = patch.Patch(self.app, self.root / "state", allow_compatible=True)
+            manager = patch.Patch(self.app, self.root / "state", allow_compatible=True, approve_live_install=True)
             self.assertTrue(manager.status()["compatibleModules"])
-            self.assertEqual(manager.prepare()["compatibility"], "identical_patch_modules")
+            self.assertEqual(manager.prepare()["compatibility"], "identical_patch_modules:2.35.x")
             manager.install()
             self.assertTrue(manager.status()["patchCurrent"])
             manager.restore()
@@ -255,7 +258,7 @@ class PatchTests(unittest.TestCase):
         updated = patch.write_archive(header, files)
         self.archive.write_bytes(updated)
         with mock_patch.dict(patch.COMPATIBLE_MODULE_SHA256, profile, clear=True):
-            manager = patch.Patch(self.app, self.root / "state", allow_compatible=True)
+            manager = patch.Patch(self.app, self.root / "state", allow_compatible=True, approve_live_install=True)
             with self.assertRaisesRegex(ValueError, "reviewed build"):
                 manager.prepare()
             self.assertEqual(self.archive.read_bytes(), updated)

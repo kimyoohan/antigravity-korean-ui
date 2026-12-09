@@ -62,7 +62,7 @@ Copy-Item -LiteralPath './auto-patch/target/release/AntigravityKoreanAuto.exe' -
 
 ## 호환성·백업·상태
 
-원본은 `.patch-state/<앱 버전>/`, 실행 설정은 `.auto-state/`에 둡니다. 2.35.0, 2.35.2, 2.38.0은 검토한 원본 전체 SHA-256으로 식별합니다. 이외의 Antigravity 2.x 빌드는 2.35 계열의 `dist/preload.js`, `dist/menu.js`, `dist/updater.js`의 전체 바이트가 검토본과 모두 같을 때만 허용합니다. 미래 버전 전체 기능을 검수한 의미는 아닙니다.
+원본은 `.patch-state/<앱 버전>/`, 실행 설정은 `.auto-state/`에 둡니다. 2.35.0, 2.35.2, 2.38.0, 2.39.0은 검토한 원본 전체 SHA-256으로 식별합니다. 이외의 Antigravity 2.x 빌드는 `dist/preload.js`, `dist/menu.js`, `dist/updater.js`의 전체 바이트가 검토본과 모두 같을 때만 허용합니다. 미래 버전 전체 기능을 검수한 의미는 아닙니다.
 
 | 상태 | 의미 |
 | --- | --- |

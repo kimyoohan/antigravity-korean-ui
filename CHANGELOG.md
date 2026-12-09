@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+- Support the reviewed Windows x64 App 2.39.0 with its own original and module
+  fingerprints, including the new `configureEditMenu` Edit lookup and
+  `Toggle Developer Tools` menu item.
+- Keep staging separate from the live installation: `prepare` now reports
+  `prepared_isolated`, the new `verify-staged` re-checks the stored hashes, a
+  deterministic rebuild and `node --check` on the three patched modules without
+  touching the App, and `install` requires an explicit `--approve-live-install`.
+- Pass `--approve-live-install` from the automatic launcher path so enabled
+  automatic patching still applies compatible updates after an App upgrade.
+- Add an optional bilingual technical-term overlay (55 entries) on top of the
+  3,352-entry dictionary, for 3,357 exact translations in total. Drop the file
+  to keep the previous pure-Korean wording.
+- Add 2.39.0 regression tests for isolated staging, the approval gate, tampered
+  archive rejection and byte-identical restore.
+
 ## 0.3.3 — 2026-12-06
 
 - Support the reviewed Windows Antigravity App 2.38.0 archive by its full SHA-256.

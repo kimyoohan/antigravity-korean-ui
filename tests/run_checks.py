@@ -12,6 +12,7 @@ if not node:
 environment = dict(os.environ, PYTHONIOENCODING='utf-8')
 commands = [
     [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_patch.py', '-v'],
+    [sys.executable, '-m', 'unittest', 'discover', '-s', 'tests', '-p', 'test_patch_2390.py', '-v'],
     [sys.executable, 'tests/export_native_fixture.py'],
     [node, 'tests/test_ui.cjs'],
     [node, 'tests/test_native_ui.cjs'],

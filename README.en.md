@@ -1,8 +1,8 @@
 # Google Antigravity Korean UI Patch (Antigravity Korean UI)
 
-**Antigravity Korean UI** (`kimyoohan/antigravity-korean-ui`) is an open-source, MIT-licensed Korean UI localization patch for the **Google Antigravity desktop app on Windows**. It translates menus, buttons, settings, permission prompts, error messages, and native conversation context menus (including Copy and Split submenus) using **3,352 exact translations** and **368 dynamic patterns**, with full SHA-256 verification, versioned backups, and byte-identical restoration.
+**Antigravity Korean UI** (`kimyoohan/antigravity-korean-ui`) is an open-source, MIT-licensed Korean UI localization patch for the **Google Antigravity desktop app on Windows**. It translates menus, buttons, settings, permission prompts, error messages, and native conversation context menus (including Copy and Split submenus) using **3,357 exact translations** (3,352 base plus 55 bilingual technical terms) and **368 dynamic patterns**, with full SHA-256 verification, versioned backups, and byte-identical restoration.
 
-> Last updated: **2026-12-09** · Version: **v0.3.3** · Reviewed originals: **Google Antigravity App 2.35.0, 2.35.2, and 2.38.0 (Windows 11 x64)** (native conversation menus also verified on App 2.36.0 via the identical-module compatibility path)
+> Last updated: **2026-12-09** · Version: **v0.3.3** · Reviewed originals: **Google Antigravity App 2.35.0, 2.35.2, 2.38.0 and 2.39.0 (Windows 11 x64)** (native conversation menus also verified on App 2.36.0 via the identical-module compatibility path)
 
 [Landing Page (Korean)](https://kimyoohan.github.io/antigravity-korean-ui/) · [한국어 안내](README.md) · [Latest Release](https://github.com/kimyoohan/antigravity-korean-ui/releases/latest) · [Auto-Patch Guide](AUTO-PATCH.md) · [Validation](VALIDATION-v0.3.2.md) · [Menu Verification](VALIDATION-native-context-20261129.md) · [Attribution](NOTICE.md)
 
@@ -12,8 +12,8 @@
 | --- | --- |
 | Target App | Google Antigravity standalone desktop app (Windows) |
 | Platform | Windows 11 x64 (Windows 10/11 64-bit) |
-| Reviewed App Versions | Antigravity App **2.35.0, 2.35.2, 2.38.0** (full SHA-256 verified) + 2.x identical-module check |
-| Translation Coverage | **3,352** exact UI strings + **368** dynamic message patterns |
+| Reviewed App Versions | Antigravity App **2.35.0, 2.35.2, 2.38.0, 2.39.0** (full SHA-256 verified) + 2.x identical-module check |
+| Translation Coverage | **3,357** exact UI strings (3,352 base plus 55 bilingual technical terms) + **368** dynamic message patterns |
 | Protected Regions | Chat messages, code editors, terminals, user input fields, and external web pages stay untouched |
 | Update Handling | One-shot check on launch via the **Antigravity 한국어** shortcut (no resident monitor or sign-in startup) |
 | Backup & Restore | Per-version original ASAR backups in `.patch-state/<version>/` with hash-verified restore |
@@ -27,10 +27,11 @@ Install Python 3.10 or newer. Finish ongoing work, close Antigravity, and run fr
 ```powershell
 python patch.py status
 python patch.py prepare
-python patch.py install
+python patch.py verify-staged
+python patch.py install --approve-live-install
 ```
 
-Reopen the App after `installed`. Default installation path: `%LOCALAPPDATA%\Programs\Antigravity`. Pass `--app-dir 'D:\Apps\Antigravity'` to each command for a custom installation location. Backups are stored in `.patch-state/<actual-app-version>/`. Keep that root when upgrading an older patch; `--state-dir` selects another root.
+Reopen the App after `installed`. `prepare` builds a candidate archive outside the live installation, and `verify-staged` re-checks the hashes, a deterministic rebuild and the JavaScript syntax without touching the App. `install` writes to the live installation only with the explicit `--approve-live-install` flag. Default installation: `%LOCALAPPDATA%\Programs\Antigravity`. Pass `--app-dir 'D:\Apps\Antigravity'` to each command for another installation. Backups are stored in `.patch-state/<actual-app-version>/`. Keep that root when upgrading an older patch; `--state-dir` selects another root.
 
 ## Apply on the Next Launch After an Update
 

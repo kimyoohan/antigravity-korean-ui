@@ -342,6 +342,11 @@ impl App {
         if config.allow_compatible {
             command.arg("--allow-compatible");
         }
+        if action == "install" {
+            // The user enabled automatic patching; confirm the live write explicitly
+            // so patch.py's approval gate stays meaningful for manual CLI use.
+            command.arg("--approve-live-install");
+        }
         let result = output(command, Duration::from_secs(30))?;
         if !result.status.success() {
             return Err(fail(

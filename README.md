@@ -1,8 +1,8 @@
 # 구글 안티그래비티 한글 패치 (Antigravity Korean UI)
 
-**Antigravity Korean UI**는 **구글 안티그래비티(Google Antigravity) Windows 데스크톱 앱**의 메뉴, 버튼, 권한 요청창, 오류 안내, 대화 기본 팝업과 복사·분할 하위 메뉴를 한국어로 표시하는 무료 오픈소스 한글 패치(커뮤니티 프로젝트)입니다. 고정 문구 **3,352개**와 동적 문구 **368개 유형**을 번역하며, 앱 버전과 원본 ASAR 전체 SHA-256 해시를 검증한 뒤 안전하게 백업·적용·원본 복원까지 지원합니다.
+**Antigravity Korean UI**는 **구글 안티그래비티(Google Antigravity) Windows 데스크톱 앱**의 메뉴, 버튼, 권한 요청창, 오류 안내, 대화 기본 팝업과 복사·분할 하위 메뉴를 한국어로 표시하는 무료 오픈소스 한글 패치(커뮤니티 프로젝트)입니다. 고정 문구 **3,357개**(기본 3,352개 + 병기 기술 용어 55개)와 동적 문구 **368개 유형**을 번역하며, 앱 버전과 원본 ASAR 전체 SHA-256 해시를 검증한 뒤 안전하게 백업·적용·원본 복원까지 지원합니다.
 
-> 최종 업데이트: **2026-12-09** · 버전: **v0.3.3** · 검토 완료 원본: **Google Antigravity App 2.35.0, 2.35.2, 2.38.0 (Windows 11 x64)** (2.36.0 동일 모듈 호환 경로에서 대화 메뉴 확인)
+> 최종 업데이트: **2026-12-09** · 버전: **v0.3.3** · 검토 완료 원본: **Google Antigravity App 2.35.0, 2.35.2, 2.38.0, 2.39.0 (Windows 11 x64)** (2.36.0 동일 모듈 호환 경로에서 대화 메뉴 확인)
 
 [공식 안내 페이지](https://kimyoohan.github.io/antigravity-korean-ui/) · [최신 배포 다운로드](https://github.com/kimyoohan/antigravity-korean-ui/releases/latest) · [English guide](README.en.md) · [자동 적용 설명서](AUTO-PATCH.md) · [검증 기록](VALIDATION-v0.3.2.md) · [메뉴 검증 기록](VALIDATION-native-context-20261129.md) · [출처와 라이선스](NOTICE.md)
 
@@ -12,8 +12,8 @@
 | --- | --- |
 | 대상 프로그램 | 구글 안티그래비티(Google Antigravity) Windows 독립 데스크톱 앱 |
 | 지원 OS | Windows 11 x64 (Windows 10/11 64비트) |
-| 검토 완료 앱 버전 | Antigravity App **2.35.0, 2.35.2, 2.38.0** (전체 SHA-256 검증) + 2.x 동일 모듈 호환 경로 |
-| 번역 규모 | 고정 UI 문구 **3,352개** + 동적 메시지 패턴 **368개 유형** |
+| 검토 완료 앱 버전 | Antigravity App **2.35.0, 2.35.2, 2.38.0, 2.39.0** (전체 SHA-256 검증) + 2.x 동일 모듈 호환 경로 |
+| 번역 규모 | 고정 UI 문구 **3,357개**(기본 3,352개 + 병기 기술 용어 55개) + 동적 메시지 패턴 **368개 유형** |
 | 번역 범위 | 상단·컨텍스트 메뉴, 버튼, 설정, 권한 요청창, 오류 안내, 대화 팝업 및 복사·분할 하위 메뉴 |
 | 보호 영역 (미번역) | 대화 본문, 코드 편집기, 터미널, 사용자 입력값, 외부 웹페이지 |
 | 업데이트 대응 | 전용 **Antigravity 한국어** 바로가기 실행 시 1회 확인·적용 (상시 감시·로그인 자동실행 없음) |
@@ -38,12 +38,14 @@ Python 3.10 이상과 이 저장소(또는 최신 릴리스 ZIP)가 필요합니
 ```powershell
 python patch.py status
 python patch.py prepare
-python patch.py install
+python patch.py verify-staged
+python patch.py install --approve-live-install
 ```
 
 1. `patch.py status` — 설치된 Antigravity 버전과 현재 패치 상태를 확인합니다.
-2. `patch.py prepare` — 버전별 원본 ASAR를 백업하고 한국어 패치 후보 파일을 생성합니다.
-3. `patch.py install` — 검증된 후보를 원자적으로 적용합니다. 결과가 `installed`이면 앱을 다시 실행합니다.
+2. `patch.py prepare` — 버전별 원본 ASAR를 백업하고 실제 설치와 분리된 한국어 패치 후보 파일을 생성합니다.
+3. `patch.py verify-staged` — 후보 파일의 해시, 결정적 재빌드, JavaScript 구문을 실제 설치를 건드리지 않고 다시 검사합니다.
+4. `patch.py install --approve-live-install` — 검증된 후보를 원자적으로 적용합니다. `--approve-live-install`을 명시했을 때만 실제 설치에 씁니다. 결과가 `installed`이면 앱을 다시 실행합니다.
 
 기본 설치 경로는 `%LOCALAPPDATA%\Programs\Antigravity`입니다. 다른 경로에 설치했다면 각 명령에 `--app-dir 'D:\Apps\Antigravity'`를 지정합니다. 백업은 `.patch-state/<실제 앱 버전>/`에 저장되며, `--state-dir`로 백업 루트를 지정한 경우 적용과 복원에 같은 경로를 사용합니다. 이전 0.1.x/0.2.x 패치의 백업 폴더도 그대로 호환됩니다.
 

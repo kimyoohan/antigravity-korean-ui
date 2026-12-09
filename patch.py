@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import struct
 import subprocess
 import sys
@@ -17,15 +18,32 @@ ORIGINAL_SHA256 = "99ff7f6cf1219f46c8437df65ca866e384836b5230adba8efd91b3152f823
 REVIEWED_ORIGINALS = {
     "2.35.2": "e057115571cf5085406d20f2427a5afac272b712ec84332c7157da0113d4b2d0",
     "2.38.0": "2c503f76478789fdb3eb6d50fbcaa679ce3ad953fe7ac2c08a93d368981ef192",
+    "2.39.0": "5648860bfb7c4ed5fca02c94a1f5bc3b373efd906c9b91f11eeab5b605610677",
 }
-# These are the complete, unmodified modules, not snippets or loose anchors.
+# These are the complete, unmodified 2.35.x modules, not snippets or loose anchors.
 COMPATIBLE_MODULE_SHA256 = {
     "dist/preload.js": "2973a6bfd3154fd20c58cbb6643dbf0a5e0cc4fd8a5894c4496f3db5c6231475",
     "dist/menu.js": "a6cde959efd16f0c99bdcb66d2228445bb7b2f00d0cb5a51aa1df6a8d933db13",
     "dist/updater.js": "6f8dbba51f45894e06903f9a030ff6c292df6563573750fc1f777bed4238a429",
 }
+REVIEWED_MODULE_PROFILES = {
+    "2.39.0": {
+        "dist/preload.js": "6edfb708539bc6fcf06ac5547b4639fde69a34cd4685bb84e1ff754b7e307774",
+        "dist/menu.js": "724dc8d6363560785a779a32d1347422fb141b1c06f9af9ed7cbe5e97370af4d",
+        "dist/updater.js": "6f8dbba51f45894e06903f9a030ff6c292df6563573750fc1f777bed4238a429",
+    },
+}
+
+
+def module_profiles():
+    # Resolve the 2.35.x profile at call time: fixtures and the launcher
+    # integration test replace COMPATIBLE_MODULE_SHA256 with their own modules.
+    return {"2.35.x": COMPATIBLE_MODULE_SHA256, **REVIEWED_MODULE_PROFILES}
+
+
 ROOT = Path(__file__).resolve().parent
 MARKER = b"__antigravityKoreanUI"
+
 NATIVE_DIALOG_HOOK = """
 function koreanDialogOptions(options) {
     if (!options || typeof options !== 'object') return options;
@@ -54,6 +72,7 @@ if (electron_1.dialog) {
     };
 }
 """
+
 NATIVE_CONTEXT_MENU_HOOK = """
 // IPC conversation menus are native Electron menus, outside the DOM translator.
 // Match stable action IDs: user conversation/project/group names are not translated.
@@ -166,15 +185,52 @@ def compatibility(original, files=None):
     identity = package.get("name") == "antigravity" and bool(re.fullmatch(r"2\.\d{1,5}\.\d{1,5}", version))
     reviewed = {VERSION: ORIGINAL_SHA256, **REVIEWED_ORIGINALS}
     exact = identity and digest(original) == reviewed.get(version)
-    modules_match = identity and all(digest(files.get(name, b"")) == expected
-                                     for name, expected in COMPATIBLE_MODULE_SHA256.items())
-    return {"version": version, "reviewedBuild": exact, "compatibleModules": modules_match,
-            "proof": "reviewed_build" if exact else "identical_patch_modules" if modules_match else "unsupported"}
+    matched_profile = None
+    if identity:
+        for profile_name, expected_map in module_profiles().items():
+            if all(digest(files.get(name, b"")) == expected for name, expected in expected_map.items()):
+                matched_profile = profile_name
+                break
+    modules_match = matched_profile is not None
+    return {
+        "version": version,
+        "reviewedBuild": exact,
+        "compatibleModules": modules_match,
+        "moduleProfile": matched_profile,
+        "proof": "reviewed_build" if exact else f"identical_patch_modules:{matched_profile}" if modules_match else "unsupported",
+    }
+
+
+def load_dictionary(source_dir=ROOT):
+    base = json.loads((source_dir / "locales/ko-KR.json").read_text("utf-8"))
+    if not isinstance(base, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in base.items()):
+        raise ValueError("Base translation dictionary keys and values must be strings")
+    overlay_path = source_dir / "locales/ko-KR.bilingual-overlay.json"
+    overlay_count = 0
+    if overlay_path.is_file():
+        overlay = json.loads(overlay_path.read_text("utf-8"))
+        if not isinstance(overlay, dict) or not all(isinstance(k, str) and isinstance(v, str) for k, v in overlay.items()):
+            raise ValueError("Bilingual overlay keys and values must be strings")
+        base.update(overlay)
+        overlay_count = len(overlay)
+    return base, overlay_count
 
 
 def source_digest(source_dir=ROOT):
-    names = ("patch.py", "ui-ko.js", "translation-core.js", "locales/ko-KR.json", "locales/ko-KR.patterns.json")
-    return digest(b"".join(name.encode() + b"\0" + (source_dir / name).read_bytes() + b"\0" for name in names))
+    names = (
+        "patch.py",
+        "ui-ko.js",
+        "translation-core.js",
+        "locales/ko-KR.json",
+        "locales/ko-KR.patterns.json",
+        "locales/ko-KR.bilingual-overlay.json",
+    )
+    chunks = []
+    for name in names:
+        p = source_dir / name
+        if p.is_file():
+            chunks.append(name.encode() + b"\0" + p.read_bytes() + b"\0")
+    return digest(b"".join(chunks))
 
 
 def build_patch(original, source_dir=ROOT, allow_compatible=False):
@@ -187,47 +243,56 @@ def build_patch(original, source_dir=ROOT, allow_compatible=False):
         raise ValueError("The original ASAR differs from the reviewed build; no files were changed")
     if MARKER in original_files["dist/preload.js"]:
         raise ValueError("The input archive already has a Korean patch")
-    dictionary = json.loads((source_dir / "locales/ko-KR.json").read_text("utf-8"))
-    if not all(isinstance(k, str) and isinstance(v, str) for k, v in dictionary.items()):
-        raise ValueError("Translation keys and values must be strings")
+
+    dictionary, overlay_count = load_dictionary(source_dir)
     patterns = json.loads((source_dir / "locales/ko-KR.patterns.json").read_text("utf-8"))
     if not isinstance(patterns, list) or any(
             not isinstance(p, dict) or not isinstance(p.get("source"), str)
             or not isinstance(p.get("target"), str) for p in patterns):
         raise ValueError("Translation patterns must contain string source and target fields")
+
     template = (source_dir / "ui-ko.js").read_text("utf-8")
-    if template.count("__KOREAN_TRANSLATIONS__") != 1:
-        raise ValueError("UI translation placeholder is missing or duplicated")
-    if template.count("__KOREAN_PATTERNS__") != 1:
-        raise ValueError("UI pattern placeholder is missing or duplicated")
-    if template.count("__KOREAN_TRANSLATOR_CORE__") != 1:
-        raise ValueError("UI translator placeholder is missing or duplicated")
+    for placeholder in ("__KOREAN_TRANSLATIONS__", "__KOREAN_PATTERNS__", "__KOREAN_TRANSLATOR_CORE__"):
+        if template.count(placeholder) != 1:
+            raise ValueError(f"Placeholder {placeholder} is missing or duplicated")
     core = (source_dir / "translation-core.js").read_text("utf-8")
     ui_source = template.replace("__KOREAN_TRANSLATIONS__", json.dumps(dictionary, ensure_ascii=False))
     ui_source = ui_source.replace("__KOREAN_PATTERNS__", json.dumps(patterns, ensure_ascii=False))
     ui_source = ui_source.replace("__KOREAN_TRANSLATOR_CORE__", core)
+
     files = dict(original_files)
     files["dist/preload.js"] += ("\n" + ui_source).encode("utf-8")
+
     menu = files["dist/menu.js"].decode("utf-8")
     view_lookup = "item.label === 'View'"
+    edit_lookup = "item.label === 'Edit'"
     submenu_lookup = "item.label === submenuLabel"
     menu_set = "electron_1.Menu.setApplicationMenu(menu);"
     if menu.count(view_lookup) != 1 or menu.count(submenu_lookup) != 1 or menu.count(menu_set) != 2:
         raise ValueError("The native menu source differs from the reviewed version")
+    if support["version"] == "2.39.0" and menu.count(edit_lookup) != 1:
+        raise ValueError("Expected configureEditMenu Edit lookup in 2.39.0 dist/menu.js")
+
+    # "Toggle Developer Tools" is deliberately not required here: it only exists
+    # in the optional bilingual overlay, and localizeNativeMenu leaves labels
+    # without a translation untouched. Dropping the overlay therefore still
+    # builds a patch (that one menu item stays in English) instead of failing.
     menu_words = (
         "File", "Edit", "View", "Window", "Help", "New Window", "Close Window", "Zoom In",
-        "Zoom Out", "Actual Size", "Reset Zoom", "Toggle Full Screen", "Minimize", "Maximize",
-        "Reload", "Force Reload", "Quit", "Exit", "Undo", "Redo", "Cut", "Copy", "Paste",
-        "Select All", "Docs", "Connect to WSL", "Reopen Locally",
+        "Zoom Out", "Actual Size", "Reset Zoom", "Toggle Full Screen",
+        "Minimize", "Maximize", "Reload", "Force Reload", "Quit", "Exit", "Undo", "Redo",
+        "Cut", "Copy", "Paste", "Select All", "Docs", "Connect to WSL", "Reopen Locally",
     )
     for key in menu_words:
         if key not in dictionary:
             raise ValueError(f"Missing required native menu translation: {key}")
-    labels = dictionary
+
     menu = menu.replace(view_lookup, "(item.label === 'View' || item.label === koreanMenuLabels.View)")
+    if menu.count(edit_lookup) == 1:
+        menu = menu.replace(edit_lookup, "(item.label === 'Edit' || item.label === koreanMenuLabels.Edit)")
     menu = menu.replace(submenu_lookup, "(item.label === submenuLabel || item.label === koreanMenuLabels[submenuLabel])")
     menu = menu.replace(menu_set, "localizeNativeMenu(menu);\n    " + menu_set)
-    menu += "\nconst koreanMenuLabels = " + json.dumps(labels, ensure_ascii=False) + ";\n"
+    menu += "\nconst koreanMenuLabels = " + json.dumps(dictionary, ensure_ascii=False) + ";\n"
     menu += """
 function localizeNativeMenu(menu) {
     for (const item of menu.items ?? []) {
@@ -239,6 +304,7 @@ function localizeNativeMenu(menu) {
 """
     files["dist/menu.js"] = menu.encode("utf-8")
     files["dist/menu.js"] += ("\n" + core + "\nconst koreanNativeTranslate = createKoreanTranslator(koreanMenuLabels, " + json.dumps(patterns, ensure_ascii=False) + ");\n" + NATIVE_DIALOG_HOOK + NATIVE_CONTEXT_MENU_HOOK).encode("utf-8")
+
     updater = files["dist/updater.js"].decode("utf-8")
     for name, english in (("CheckForUpdates", "Check for Updates"),
                           ("CheckingForUpdates", "Checking for Updates..."),
@@ -249,13 +315,37 @@ function localizeNativeMenu(menu) {
             raise ValueError("The native updater menu differs from the reviewed version")
         updater = updater.replace(original_line, f'MenuUpdateStep["{name}"] = ' + json.dumps(dictionary[english], ensure_ascii=False) + ';')
     files["dist/updater.js"] = updater.encode("utf-8")
+
     patched = write_archive(header, files)
     _, verified = read_archive(patched)
     changed = [name for name, data in verified.items() if data != original_files[name]]
     if set(changed) != {"dist/menu.js", "dist/preload.js", "dist/updater.js"}:
         raise ValueError(f"Unexpected changed files: {changed}")
-    return patched, {"translations": len(dictionary), "patterns": len(patterns), "verifiedFiles": len(verified),
-                     "changedFiles": changed, "compatibility": support["proof"], "patchSourceSHA256": source_digest(source_dir)}
+    return patched, {
+        "translations": len(dictionary),
+        "bilingualOverlayEntries": overlay_count,
+        "patterns": len(patterns),
+        "verifiedFiles": len(verified),
+        "changedFiles": sorted(changed),
+        "compatibility": support["proof"],
+        "patchSourceSHA256": source_digest(source_dir),
+    }
+
+
+def check_js_syntax_if_node_available(files):
+    node_bin = shutil.which("node")
+    if not node_bin:
+        return {"nodeAvailable": False, "checked": []}
+    checked = []
+    with tempfile.TemporaryDirectory(prefix="ag_ko_nodecheck_") as tmpdir:
+        for rel in ("dist/preload.js", "dist/menu.js", "dist/updater.js"):
+            p = Path(tmpdir) / Path(rel).name
+            p.write_bytes(files[rel])
+            res = subprocess.run([node_bin, "--check", str(p)], capture_output=True, text=True, timeout=20)
+            if res.returncode != 0:
+                raise ValueError(f"JavaScript syntax check failed for {rel}: {res.stderr.strip()}")
+            checked.append(rel)
+    return {"nodeAvailable": True, "checked": checked}
 
 
 def atomic_write(path, data):
@@ -353,7 +443,10 @@ def closed_app_guard(app_dir):
     handle = create(executable, 0x80000000, 0, None, 3, 0x80, None)
     if handle == wintypes.HANDLE(-1).value:
         error = ctypes.get_last_error()
-        raise ValueError(f"Close Antigravity before patching; could not exclusively guard its executable (Windows error {error}: {ctypes.FormatError(error).strip()})")
+        raise ValueError(
+            f"Close Antigravity before patching; could not exclusively guard its executable "
+            f"(Windows error {error}: {ctypes.FormatError(error).strip()})"
+        )
     try:
         require_closed_app(app_dir)
         yield
@@ -362,7 +455,7 @@ def closed_app_guard(app_dir):
 
 
 class Patch:
-    def __init__(self, app_dir, state_dir, allow_compatible=False):
+    def __init__(self, app_dir, state_dir, allow_compatible=False, approve_live_install=False):
         self.app_dir = app_dir.resolve()
         self.archive = self.app_dir / "resources/app.asar"
         _, files = read_archive(self.archive.read_bytes())
@@ -371,6 +464,7 @@ class Patch:
         if package.get("name") != "antigravity" or not re.fullmatch(r"\d{1,5}\.\d{1,5}\.\d{1,5}", self.version):
             raise ValueError("Invalid Antigravity package identity or version")
         self.allow_compatible = allow_compatible
+        self.approve_live_install = approve_live_install
         self.state_root = state_dir.resolve()
         self.state_dir = self.state_root / self.version
         self.backup = self.state_dir / "original.asar"
@@ -430,9 +524,42 @@ class Patch:
                 "expectedInstalledSHA256": digest(current), "patchedSHA256": digest(patched), **details,
             }
             atomic_write(self.manifest, json.dumps(manifest, indent=2).encode("utf-8"))
-            return {"status": "prepared", **manifest}
+            return {"status": "prepared_isolated", "liveInstallationModified": False, **manifest}
+
+    def verify_staged(self):
+        if not (self.manifest.is_file() and self.backup.is_file() and self.prepared.is_file()):
+            raise ValueError("Staged files not found; run 'prepare' first")
+        manifest = json.loads(self.manifest.read_text("utf-8"))
+        original = self.backup.read_bytes()
+        prepared = self.prepared.read_bytes()
+        live = self.archive.read_bytes()
+        if digest(original) != manifest["originalSHA256"]:
+            raise ValueError("Original backup SHA-256 mismatch")
+        if digest(prepared) != manifest["patchedSHA256"]:
+            raise ValueError("Prepared archive SHA-256 mismatch")
+        _, orig_files = read_archive(original)
+        _, prep_files = read_archive(prepared)
+        changed = sorted(name for name, data in prep_files.items() if data != orig_files.get(name))
+        if set(changed) != {"dist/menu.js", "dist/preload.js", "dist/updater.js"}:
+            raise ValueError(f"Unexpected diff in staged archive: {changed}")
+        rebuilt, _ = build_patch(original, allow_compatible=self.allow_compatible)
+        if rebuilt != prepared:
+            raise ValueError("Deterministic rebuild check failed")
+        js_check = check_js_syntax_if_node_available(prep_files)
+        return {
+            "status": "staged_verified",
+            "version": self.version,
+            "liveArchiveUntouched": digest(live) == manifest["originalSHA256"],
+            "originalSHA256": manifest["originalSHA256"],
+            "preparedSHA256": manifest["patchedSHA256"],
+            "changedFiles": changed,
+            "deterministicRebuildOk": True,
+            "jsSyntaxCheck": js_check,
+        }
 
     def install(self):
+        if not self.approve_live_install:
+            raise ValueError("Live installation requires explicit approval flag: --approve-live-install")
         with operation_lock(self.state_root):
             manifest = json.loads(self.manifest.read_text("utf-8"))
             current_hash = digest(self.archive.read_bytes())
@@ -482,14 +609,23 @@ class Patch:
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("action", choices=["status", "prepare", "install", "restore"])
+    parser.add_argument("action", choices=["status", "prepare", "verify-staged", "install", "restore"])
     default_app = Path(os.environ.get("LOCALAPPDATA", ".")) / "Programs/Antigravity"
     parser.add_argument("--app-dir", type=Path, default=default_app, help="Folder containing Antigravity.exe and resources/")
     parser.add_argument("--state-dir", type=Path, default=ROOT / ".patch-state", help="Local backup and prepared-patch folder")
-    parser.add_argument("--allow-compatible", action="store_true", help="Also accept Antigravity 2.x with all three reviewed patch modules byte-identical")
+    parser.add_argument("--allow-compatible", action="store_true", help="Accept 2.x builds with reviewed module SHA-256 profile")
+    parser.add_argument("--approve-live-install", action="store_true", help="Explicitly confirm writing patched app.asar to live install")
     args = parser.parse_args()
+    action_map = {
+        "status": "status",
+        "prepare": "prepare",
+        "verify-staged": "verify_staged",
+        "install": "install",
+        "restore": "restore",
+    }
     try:
-        result = getattr(Patch(args.app_dir, args.state_dir, args.allow_compatible), args.action)()
+        mgr = Patch(args.app_dir, args.state_dir, args.allow_compatible, args.approve_live_install)
+        result = getattr(mgr, action_map[args.action])()
     except (OSError, ValueError, KeyError, struct.error, subprocess.SubprocessError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1

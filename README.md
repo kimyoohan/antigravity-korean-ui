@@ -2,7 +2,7 @@
 
 **Antigravity Korean UI**는 **구글 안티그래비티(Google Antigravity) Windows 데스크톱 앱**의 메뉴, 버튼, 권한 요청창, 오류 안내, 대화 기본 팝업과 복사·분할 하위 메뉴를 한국어로 표시하는 무료 오픈소스 한글 패치(커뮤니티 프로젝트)입니다. 고정 문구 **3,352개**와 동적 문구 **368개 유형**을 번역하며, 앱 버전과 원본 ASAR 전체 SHA-256 해시를 검증한 뒤 안전하게 백업·적용·원본 복원까지 지원합니다.
 
-> 최종 업데이트: **2026-12-09** · 버전: **v0.3.3** · 검토 완료 원본: **Google Antigravity App 2.35.0, 2.35.2, 2.38.0 (Windows 11 x64)** (2.36.0 동일 모듈 호환 경로에서 대화 메뉴 확인)
+> 최종 업데이트: **2026-12-10** · 버전: **v0.3.4** · 검토 완료 원본: **Google Antigravity App 2.35.0, 2.35.2, 2.38.0, 2.39.0 (Windows 11 x64)** (2.36.0 동일 모듈 호환 경로에서 대화 메뉴 확인)
 
 [공식 안내 페이지](https://kimyoohan.github.io/antigravity-korean-ui/) · [최신 배포 다운로드](https://github.com/kimyoohan/antigravity-korean-ui/releases/latest) · [English guide](README.en.md) · [자동 적용 설명서](AUTO-PATCH.md) · [검증 기록](VALIDATION-v0.3.2.md) · [메뉴 검증 기록](VALIDATION-native-context-20261129.md) · [출처와 라이선스](NOTICE.md)
 
@@ -12,7 +12,7 @@
 | --- | --- |
 | 대상 프로그램 | 구글 안티그래비티(Google Antigravity) Windows 독립 데스크톱 앱 |
 | 지원 OS | Windows 11 x64 (Windows 10/11 64비트) |
-| 검토 완료 앱 버전 | Antigravity App **2.35.0, 2.35.2, 2.38.0** (전체 SHA-256 검증) + 2.x 동일 모듈 호환 경로 |
+| 검토 완료 앱 버전 | Antigravity App **2.35.0, 2.35.2, 2.38.0, 2.39.0** (전체 SHA-256 검증) + 2.x 동일 모듈 호환 경로 |
 | 번역 규모 | 고정 UI 문구 **3,352개** + 동적 메시지 패턴 **368개 유형** |
 | 번역 범위 | 상단·컨텍스트 메뉴, 버튼, 설정, 권한 요청창, 오류 안내, 대화 팝업 및 복사·분할 하위 메뉴 |
 | 보호 영역 (미번역) | 대화 본문, 코드 편집기, 터미널, 사용자 입력값, 외부 웹페이지 |

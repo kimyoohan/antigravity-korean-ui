@@ -2,7 +2,7 @@
 
 **Antigravity Korean UI** (`kimyoohan/antigravity-korean-ui`) is an open-source, MIT-licensed Korean UI localization patch for the **Google Antigravity desktop app on Windows**. It translates menus, buttons, settings, permission prompts, error messages, and native conversation context menus (including Copy and Split submenus) using **3,352 exact translations** and **368 dynamic patterns**, with full SHA-256 verification, versioned backups, and byte-identical restoration.
 
-> Last updated: **2026-12-09** · Version: **v0.3.3** · Reviewed originals: **Google Antigravity App 2.35.0, 2.35.2, and 2.38.0 (Windows 11 x64)** (native conversation menus also verified on App 2.36.0 via the identical-module compatibility path)
+> Last updated: **2026-12-10** · Version: **v0.3.4** · Reviewed originals: **Google Antigravity App 2.35.0, 2.35.2, 2.38.0, and 2.39.0 (Windows 11 x64)** (native conversation menus also verified on App 2.36.0 via the identical-module compatibility path)
 
 [Landing Page (Korean)](https://kimyoohan.github.io/antigravity-korean-ui/) · [한국어 안내](README.md) · [Latest Release](https://github.com/kimyoohan/antigravity-korean-ui/releases/latest) · [Auto-Patch Guide](AUTO-PATCH.md) · [Validation](VALIDATION-v0.3.2.md) · [Menu Verification](VALIDATION-native-context-20261129.md) · [Attribution](NOTICE.md)
 
@@ -12,7 +12,7 @@
 | --- | --- |
 | Target App | Google Antigravity standalone desktop app (Windows) |
 | Platform | Windows 11 x64 (Windows 10/11 64-bit) |
-| Reviewed App Versions | Antigravity App **2.35.0, 2.35.2, 2.38.0** (full SHA-256 verified) + 2.x identical-module check |
+| Reviewed App Versions | Antigravity App **2.35.0, 2.35.2, 2.38.0, 2.39.0** (full SHA-256 verified) + 2.x identical-module check |
 | Translation Coverage | **3,352** exact UI strings + **368** dynamic message patterns |
 | Protected Regions | Chat messages, code editors, terminals, user input fields, and external web pages stay untouched |
 | Update Handling | One-shot check on launch via the **Antigravity 한국어** shortcut (no resident monitor or sign-in startup) |

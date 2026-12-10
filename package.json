@@ -1,6 +1,6 @@
 {
   "name": "antigravity-korean-ui-checks",
-  "version": "0.3.3",
+  "version": "0.3.4",
   "private": true,
   "description": "Development-only checks for the Korean UI patch",
   "scripts": {

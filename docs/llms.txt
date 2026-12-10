@@ -5,8 +5,8 @@
 - Canonical Landing Page: https://kimyoohan.github.io/antigravity-korean-ui/
 - GitHub Repository: https://github.com/kimyoohan/antigravity-korean-ui
 - Latest Releases: https://github.com/kimyoohan/antigravity-korean-ui/releases/latest
-- Last Updated: 2026-12-09
-- Current Version: v0.3.3
+- Last Updated: 2026-12-10
+- Current Version: v0.3.4
 
 ## What It Does
 - Translates the Google Antigravity Windows desktop app UI into Korean: menus, buttons, settings, permission prompts, error messages, and native conversation context menus (including Copy and Split submenus).
@@ -16,7 +16,7 @@
 
 ## Supported Versions & Safety
 - Platform: Windows 11 x64 (Windows 10/11 64-bit), Python 3.10+.
-- Reviewed Original App Versions (full ASAR SHA-256 verified): Google Antigravity App `2.35.0`, `2.35.2`, `2.38.0` (native conversation menus also checked on `2.36.0` via identical-module compatibility).
+- Reviewed Original App Versions (full ASAR SHA-256 verified): Google Antigravity App `2.35.0`, `2.35.2`, `2.38.0`, `2.39.0` (native conversation menus also checked on `2.36.0` via identical-module compatibility).
 - Backups: Immutable per-version backups saved in `.patch-state/<app-version>/`.
 - Byte-identical restore: `python patch.py restore` verifies hashes before restoring.
 - No resident monitor or Windows startup entry since v0.3.1; one-shot check on launch via the `Antigravity 한국어` shortcut (`install-auto.ps1`).

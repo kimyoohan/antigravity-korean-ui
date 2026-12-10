@@ -2,7 +2,8 @@
 
 > Open-source Korean UI localization patch for the Google Antigravity standalone desktop app on Windows (`kimyoohan/antigravity-korean-ui`, MIT License).
 
-- Canonical Landing Page: https://kimyoohan.github.io/antigravity-korean-ui/
+- Canonical Landing Page: https://antigravity-korean-ui.pages.dev/
+- GitHub Pages Mirror: https://kimyoohan.github.io/antigravity-korean-ui/
 - GitHub Repository: https://github.com/kimyoohan/antigravity-korean-ui
 - Latest Releases: https://github.com/kimyoohan/antigravity-korean-ui/releases/latest
 - Last Updated: 2026-12-10

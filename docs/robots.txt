@@ -22,4 +22,4 @@ Allow: /
 User-agent: meta-webindexer
 Allow: /
 
-Sitemap: https://kimyoohan.github.io/antigravity-korean-ui/sitemap.xml
+Sitemap: https://antigravity-korean-ui.pages.dev/sitemap.xml
